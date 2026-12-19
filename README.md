@@ -203,6 +203,17 @@ green-field-ia-project/
 
 Detalhes completos em `docs/project-plan.md`.
 
+## 🔧 Ajustes na base herdada (antes da Fase 03)
+
+O repositório base (`main` do projeto original, Fases 01 e 02) não passava na Definition of Done do `CLAUDE.md`. Esses ajustes foram feitos na `feature/phase-03-videos`, antes de qualquer código da Fase 03, sem mudar comportamento:
+
+| Problema na base | Ajuste |
+|---|---|
+| `.env.example`: `MAIL_FROM="StreamTube" <noreply@streamtube.com>` quebra o parse do `docker compose` (contraria a seção "Environment File Conventions" do `nestjs-project/CLAUDE.md`) | Valor inteiro entre aspas simples, mesmo endereço |
+| `migrations.integration-spec.ts` falhava em toda execução após a primeira: apagava as tabelas, mas não o enum `verification_tokens_type_enum` | O `beforeAll` passa a apagar também o enum |
+| `npm run lint` com 150 erros (`no-unsafe-*`, `require-await`, `no-unused-vars`, `unbound-method`, `no-unsafe-function-type`) | Tipagem corrigida em `channels.service.ts`, `src/test/create-test-data-source.ts`, `src/test/mailpit.ts` e nos testes; helper `src/test/response-body.ts` para ler o `res.body` do supertest |
+| `unbound-method` em `expect(mock.metodo)` nos testes — falso positivo conhecido com mocks do Jest | Regra desligada só para `*.spec.ts`, `*.integration-spec.ts` e `*.e2e-spec.ts` em `eslint.config.mjs` (a doc do typescript-eslint indica a variante do Jest para testes) |
+
 ## 📖 Stack Tecnológica
 
 | Camada | Tecnologia |
