@@ -214,6 +214,28 @@ O repositório base (`main` do projeto original, Fases 01 e 02) não passava na 
 | `npm run lint` com 150 erros (`no-unsafe-*`, `require-await`, `no-unused-vars`, `unbound-method`, `no-unsafe-function-type`) | Tipagem corrigida em `channels.service.ts`, `src/test/create-test-data-source.ts`, `src/test/mailpit.ts` e nos testes; helper `src/test/response-body.ts` para ler o `res.body` do supertest |
 | `unbound-method` em `expect(mock.metodo)` nos testes — falso positivo conhecido com mocks do Jest | Regra desligada só para `*.spec.ts`, `*.integration-spec.ts` e `*.e2e-spec.ts` em `eslint.config.mjs` (a doc do typescript-eslint indica a variante do Jest para testes) |
 
+## 🧭 Decisões técnicas da Fase 03
+
+Registradas em [`docs/decisions/technical-decisions-phase-03-videos.md`](docs/decisions/technical-decisions-phase-03-videos.md) (opções, trade-offs e justificativa completa de cada uma). Resumo:
+
+| TD | Tema | Decisão | Por quê |
+|---|---|---|---|
+| 01 | Fila de processamento (o "TBD" do projeto) | BullMQ + Redis (`@nestjs/bullmq`) | Integração documentada pelo NestJS 11; já traz tentativas, backoff exponencial e conjunto de falhas que o ciclo de status precisa; mantém a fila como container próprio, como no diagrama |
+| 02 | Cliente do object storage | AWS SDK v3 + presigner | Gera as URLs pré-assinadas de upload por parte e de leitura/download; o mesmo código serve MinIO (local) e S3 (produção) |
+| 03 | Buckets e chaves | Um bucket privado, chaves por vídeo (`videos/{id}/...`) | Um único ponto de controle de acesso para rascunhos; um bucket só para configurar |
+| 04 | Endereço do storage nas URLs assinadas | Dois endpoints: interno (`minio:9000`) e público | A API e o worker usam o nome do serviço do Compose; o navegador precisa de um endereço alcançável, e a assinatura inclui o host |
+| 05 | Upload de até 10GB | Multipart direto no storage com URLs pré-assinadas | Nenhum byte de vídeo passa pela API, que não trava; permite retomar o envio após falha |
+| 06 | Pré-cadastro e início do processamento | Rascunho criado ao iniciar o upload; endpoint de conclusão enfileira o job | A conclusão do multipart já exige uma chamada à API; enfileirar ali não acrescenta passo |
+| 07 | Como o worker roda | Mesma base de código NestJS, entrypoint e container próprios | Container separado como no diagrama, sem duplicar entidade e configuração de vídeos |
+| 08 | FFmpeg / ffprobe | Binários do sistema via `child_process` | Caminho mantido (o `fluent-ffmpeg` foi arquivado em 2025); são só duas chamadas |
+| 09 | URL única | Id público curto e aleatório, com restrição de unicidade | Atende "única" e "curta", não muda se o título mudar |
+| 10 | Streaming e download | URLs pré-assinadas de leitura (range/206 pelo storage) e de download | Reprodução sem baixar o arquivo inteiro, sem bytes passando pela API |
+| 11 | Ciclo de status e falha | Status de processamento separado da publicação; retentativa com backoff e, esgotada, `failed` | Processamento e publicação mudam por motivos e fases diferentes; a Fase 04 adiciona publicação sem migrar estados |
+| 12 | Formatos aceitos | Lista de formatos reproduzíveis no navegador, validada no início do upload e pelo ffprobe | Sem transcodificação, só aceitar o que o navegador toca garante streaming de todo vídeo `ready` |
+| 13 | Uploads abandonados | Varredura agendada pelo banco + expiração do próprio MinIO | Mantém rascunho e storage consistentes; o MinIO não tem a regra de expiração de multipart do S3 |
+
+Os TDs 12 e 13 não estão no enunciado do desafio: foram apontados como decisões faltantes pelo `/plan-validate` e decididos no `/plan-resolve`.
+
 ## 📖 Stack Tecnológica
 
 | Camada | Tecnologia |
