@@ -128,4 +128,37 @@ describe('exportSpec (integration)', () => {
       }
     }
   });
+  it('documents the four video upload operations with their response codes', () => {
+    const paths = document.paths as Record<
+      string,
+      Record<string, Record<string, unknown>>
+    >;
+    const expected: { path: string; method: string; codes: string[] }[] = [
+      { path: '/videos', method: 'post', codes: ['201', '400', '401'] },
+      {
+        path: '/videos/{publicId}/upload/parts',
+        method: 'post',
+        codes: ['200', '400', '401', '404', '409'],
+      },
+      {
+        path: '/videos/{publicId}/upload/parts',
+        method: 'get',
+        codes: ['200', '401', '404', '409', '410'],
+      },
+      {
+        path: '/videos/{publicId}/upload/complete',
+        method: 'post',
+        codes: ['202', '400', '401', '404', '409', '410'],
+      },
+    ];
+
+    for (const { path, method, codes } of expected) {
+      const operation = paths[path]?.[method];
+      expect(operation).toBeDefined();
+      const responses = operation.responses as Record<string, unknown>;
+      expect(Object.keys(responses).sort()).toEqual([...codes].sort());
+      const security = operation.security as Array<Record<string, unknown>>;
+      expect(security.some((req) => 'access-token' in req)).toBe(true);
+    }
+  });
 });

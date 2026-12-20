@@ -12,19 +12,29 @@ This is a monorepo with two main areas:
 
 - `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
 - `docs/` — Project documentation, architecture diagrams, and planning.
-- `next-frontend/` (Next.js) — not yet initialized
+- `next-frontend/` — Frontend (Next.js 16, App Router, BFF via Route Handlers). Has its own Docker Compose stack.
 
 ## Architecture (C4 Container Diagram)
 
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
-- **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
+- **API** (Nest.js) → business rules, auth, reads/writes DB, starts multipart uploads and signs storage URLs, publishes jobs to queue, sends emails
+- **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage. Same NestJS codebase as the API, separate entrypoint (`nestjs-project/src/worker.ts`) and Compose service (`video-worker`)
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
-- **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Object Storage** (MinIO, S3-compatible) → video files and thumbnails, single private bucket, keys `videos/{id}/...`
+- **Message Queue** (BullMQ + Redis) → video processing job queue (decided in `docs/decisions/technical-decisions-phase-03-videos.md`, TD-01)
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Videos (Phase 03)
+
+Upload, processing, streaming and download of videos. Plan and decisions: `docs/phases/phase-03-videos/` and `docs/decisions/technical-decisions-phase-03-videos.md`. Backend details (modules, env keys, commands) in `nestjs-project/CLAUDE.md` → "Videos".
+
+- **Upload:** direct-to-storage presigned multipart (up to 10GB). Video bytes never pass through the API or the BFF; the API only creates the draft, signs parts and completes the upload.
+- **Processing:** completing the upload enqueues a `process-video` job; the worker validates the format with ffprobe, extracts metadata, generates the thumbnail with ffmpeg and sets the status.
+- **Status:** `uploading` → `processing` → `ready` | `failed`. Processing status is separate from publishing (publishing belongs to Phase 04).
+- **Playback/download:** presigned GET URLs; the storage answers `Range` requests with `206`. Browser-facing URLs are signed with the public storage endpoint; API and worker use the internal one (service name).
+- **Unique URL:** each video has a short random `public_id`, used in every `/videos/:publicId` route.
 
 ## Docker Networking
 
@@ -34,6 +44,8 @@ Inside a container, `localhost` refers to the container itself, not the host mac
 
 - **Correct:** `DB_HOST=db` (the Compose service name)
 - **Wrong:** `DB_HOST=localhost`
+
+**Single exception — `S3_PUBLIC_ENDPOINT`:** presigned URLs are consumed by the browser, and the signature includes the host, so they are signed with a browser-reachable endpoint (`http://localhost:9000` in dev). It is used only to sign URLs, never to connect from a container; API and worker connect through `S3_INTERNAL_ENDPOINT=http://minio:9000` (per `phase-03-videos/TD-04`).
 
 This applies to all environment variables, configuration files, and code that references service hosts.
 

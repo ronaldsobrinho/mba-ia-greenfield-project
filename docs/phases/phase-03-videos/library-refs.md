@@ -5,7 +5,7 @@ libs:
     context7_id: "/websites/bullmq_io"
     fetched_at: "2026-12-19T22:05:17-03:00"
   "@nestjs/bullmq":
-    version: "^12.0.2"
+    version: "^11.0.5"  # 12.0.2 is ESM-only and Jest cannot load it; see progress.md SI-03.4
     context7_id: "/nestjs/docs.nestjs.com"
     fetched_at: "2026-12-19T22:05:17-03:00"
   "@aws-sdk/client-s3":
@@ -32,7 +32,9 @@ Distilled docs for the libraries decided in this slice, pulled via Context7 on 2
 
 **Sources:** `/websites/bullmq_io` (BullMQ guide) and `/nestjs/docs.nestjs.com` (Queues technique). Maps to `phase-03-videos/TD-01` (A) and `phase-03-videos/TD-13` (A).
 
-**Compatibility:** `@nestjs/bullmq@12.0.2` has peers `@nestjs/common`/`@nestjs/core` `^10 || ^11 || ^12` and `bullmq` `^3 … ^6`, so it works with the installed Nest 11. Context7 served current NestJS docs (no v11-specific index); the queue APIs below match both.
+**Installed version (implementation):** `@nestjs/bullmq@11.0.5`, not 12.0.2 — 12.x is ESM-only (`"type": "module"`) and Jest (ts-jest, CommonJS) cannot load it. 11.0.5 is CommonJS, has peers `@nestjs/common`/`@nestjs/core` `^10 || ^11`, supports `bullmq ^6` and exposes the same APIs used below (see `progress.md`, SI-03.4). `ioredis` is installed explicitly because bullmq 6 made it an optional peer.
+
+**Compatibility (as researched):** `@nestjs/bullmq@12.0.2` has peers `@nestjs/common`/`@nestjs/core` `^10 || ^11 || ^12` and `bullmq` `^3 … ^6`, so it works with the installed Nest 11. Context7 served current NestJS docs (no v11-specific index); the queue APIs below match both.
 
 ### Module wiring (config-driven, per the phase-01 `registerAs` convention)
 
