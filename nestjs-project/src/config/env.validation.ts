@@ -21,4 +21,31 @@ export const envValidationSchema = Joi.object({
   MAIL_PORT: Joi.number().default(1025),
   MAIL_FROM: Joi.string().default('"StreamTube" <noreply@streamtube.com>'),
   SWAGGER_ENABLED: Joi.string().valid('true', 'false').default('false'),
+  REDIS_HOST: Joi.string().default('redis'),
+  REDIS_PORT: Joi.number().port().default(6379),
+  REDIS_DB: Joi.number().integer().min(0).max(15).default(0),
+  S3_INTERNAL_ENDPOINT: Joi.string().uri().default('http://minio:9000'),
+  S3_PUBLIC_ENDPOINT: Joi.string().uri().required(),
+  S3_REGION: Joi.string().default('us-east-1'),
+  S3_ACCESS_KEY: Joi.string().required(),
+  S3_SECRET_KEY: Joi.string().required(),
+  S3_BUCKET: Joi.string().required(),
+  // S3 multipart parts must be between 5 MiB and 5 GiB.
+  VIDEO_UPLOAD_PART_SIZE_BYTES: Joi.number()
+    .integer()
+    .min(5 * 1024 * 1024)
+    .max(5 * 1024 * 1024 * 1024)
+    .default(16 * 1024 * 1024),
+  VIDEO_PRESIGNED_URL_TTL_SECONDS: Joi.number().integer().min(1).default(3600),
+  // MinIO's server-side stale multipart expiry (Compose composes
+  // MINIO_API_STALE_UPLOADS_EXPIRY from it). The sweep age must stay below it
+  // so a resumable upload is never discarded by storage first (TD-13).
+  STORAGE_STALE_UPLOADS_EXPIRY_HOURS: Joi.number().integer().min(1).default(24),
+  VIDEO_UPLOAD_MAX_AGE_HOURS: Joi.number()
+    .integer()
+    .min(1)
+    .less(Joi.ref('STORAGE_STALE_UPLOADS_EXPIRY_HOURS'))
+    .default(12),
+  VIDEO_SWEEP_INTERVAL_MINUTES: Joi.number().integer().min(1).default(60),
+  VIDEO_THUMBNAIL_OFFSET_SECONDS: Joi.number().min(0).default(5),
 });

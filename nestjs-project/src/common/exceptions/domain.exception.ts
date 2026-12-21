@@ -48,3 +48,64 @@ export class TokenReuseDetectedException extends DomainException {
     );
   }
 }
+
+export class UnsupportedVideoFormatException extends DomainException {
+  constructor() {
+    super(
+      'UNSUPPORTED_VIDEO_FORMAT',
+      400,
+      'Video format is not supported (allowed: video/mp4, video/webm)',
+    );
+  }
+}
+
+export class VideoTooLargeException extends DomainException {
+  constructor() {
+    super('VIDEO_TOO_LARGE', 400, 'Video exceeds the 10GB size limit');
+  }
+}
+
+export class VideoNotFoundException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_FOUND', 404, 'Video not found');
+  }
+}
+
+export class VideoNotUploadingException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_UPLOADING', 409, 'Video is not accepting upload parts');
+  }
+}
+
+export class InvalidUploadPartsException extends DomainException {
+  constructor() {
+    super('INVALID_UPLOAD_PARTS', 400, 'Storage rejected the uploaded parts');
+  }
+}
+
+export class UploadSessionExpiredException extends DomainException {
+  constructor() {
+    super('UPLOAD_SESSION_EXPIRED', 410, 'Upload session no longer exists');
+  }
+}
+
+export class VideoNotReadyException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_READY', 409, 'Video is not ready');
+  }
+}
+
+/**
+ * `partNumbers` outside `1..partCount`. The bound depends on the stored video,
+ * so it is checked in the service but answered as a validation error, as the
+ * Validation Rules of the videos API state.
+ */
+export class InvalidPartNumbersException extends DomainException {
+  constructor(partCount: number) {
+    super(
+      'VALIDATION_ERROR',
+      400,
+      `partNumbers must be between 1 and ${partCount}`,
+    );
+  }
+}
